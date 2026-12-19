@@ -19,13 +19,11 @@
   let errorMessage = $state("");
   let loading = $state(false);
   let hasMore = $state(true);
-  let offset = $state(0);
   let totalCount = $state(0);
   const pageSize = 20;
 
   async function loadEntries(reset = false) {
     if (reset) {
-      offset = 0;
       entries = [];
       hasMore = true;
     }
@@ -37,6 +35,8 @@
       totalCount = count;
       console.log("[History] total entries in DB:", count);
 
+      // Deleting a displayed row shifts every later database offset.
+      const offset = reset ? 0 : entries.length;
       const result = await invoke<HistoryItem[]>("get_history", {
         limit: pageSize,
         offset,
@@ -48,7 +48,6 @@
         entries = [...entries, ...result];
       }
       hasMore = result.length === pageSize;
-      offset += result.length;
       errorMessage = "";
     } catch (e) {
       console.error("[History] load error:", e);
@@ -62,6 +61,8 @@
     try {
       await invoke("delete_history_entry", { id });
       entries = entries.filter((e) => e.id !== id);
+      totalCount = Math.max(0, totalCount - 1);
+      if (entries.length === 0 && hasMore && !loading) await loadEntries(true);
     } catch (e) {
       errorMessage = String(e);
     }
@@ -79,6 +80,7 @@
     try {
       await invoke("clear_history");
       entries = [];
+      totalCount = 0;
       hasMore = false;
     } catch (e) {
       errorMessage = String(e);
