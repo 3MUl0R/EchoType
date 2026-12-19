@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { t } from "$lib/i18n/index.js";
 
   interface HistoryItem {
@@ -16,22 +17,27 @@
   interface Props {
     entry: HistoryItem;
     onDelete?: (_id: number) => void;
-    onCopy?: (_id: number) => void;
+    onCopy?: (_id: number) => Promise<boolean>;
   }
 
   let { entry, onDelete, onCopy }: Props = $props();
   let expanded = $state(false);
   let copied = $state(false);
 
+  let resetCopy: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => clearTimeout(resetCopy));
+
   async function copyToClipboard() {
+    clearTimeout(resetCopy);
+    copied = false;
     try {
       await navigator.clipboard.writeText(entry.text);
-      copied = true;
-      setTimeout(() => (copied = false), 2000);
-      onCopy?.(entry.id);
     } catch {
-      onCopy?.(entry.id);
+      // The native command writes to the clipboard too.
+      if (!(await onCopy?.(entry.id))) return;
     }
+    copied = true;
+    resetCopy = setTimeout(() => (copied = false), 2000);
   }
 
   function formatDate(iso: string): string {
@@ -106,7 +112,7 @@
 
       <div class="flex gap-2">
         <button
-          onclick={() => onCopy?.(entry.id)}
+          onclick={copyToClipboard}
           class="rounded bg-accent px-3 py-1.5 text-sm text-white hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent"
         >
           {t("history.copy")}
