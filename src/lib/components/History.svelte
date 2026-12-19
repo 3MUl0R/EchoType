@@ -70,8 +70,10 @@
   async function handleCopy(id: number) {
     try {
       await invoke("copy_history_text", { id });
+      return true;
     } catch (e) {
       errorMessage = String(e);
+      return false;
     }
   }
 
