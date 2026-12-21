@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
+  import { getWeekDateRange } from "./weekDateRange.js";
   import { untrack } from "svelte";
   import { t } from "$lib/i18n/index.js";
 
@@ -212,25 +213,6 @@
         earned: streak >= 365,
       },
     ];
-  }
-
-  function getWeekDateRange(): { from: string; to: string } {
-    const nowMs = Date.now();
-    const todayDate = new globalThis.Date(nowMs);
-    // Monday = start of week (ISO 8601)
-    const day = todayDate.getDay();
-    const diff = day === 0 ? 6 : day - 1;
-    const mondayMs = nowMs - diff * 86_400_000;
-    const sundayMs = mondayMs + 6 * 86_400_000;
-    // Format using local date parts (not toISOString which converts to UTC)
-    const fmt = (ms: number) => {
-      const d = new globalThis.Date(ms);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${dd}`;
-    };
-    return { from: fmt(mondayMs), to: fmt(sundayMs) };
   }
 
   function formatDate(iso: string): string {
