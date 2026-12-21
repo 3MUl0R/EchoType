@@ -53,11 +53,13 @@
   }
 
   async function startRecording() {
+    recordState = "processing";
     try {
       await invoke("start_capture");
       recordState = "recording";
       startTimer();
     } catch (e) {
+      recordState = "idle";
       onError?.(String(e));
     }
   }
