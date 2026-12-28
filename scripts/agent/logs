@@ -10,6 +10,10 @@ TAIL_LINES=50
 while [[ $# -gt 0 ]]; do
   case $1 in
     --tail)
+      if [[ ! ${2-} =~ ^[0-9]+$ ]]; then
+        echo "Expected a non-negative integer after --tail" >&2
+        exit 1
+      fi
       TAIL_LINES="$2"
       shift 2
       ;;
